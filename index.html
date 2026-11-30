@@ -478,10 +478,13 @@ const TRANSISI=[{k:'t_modul',n:'Modul Transisi',rm:20},{k:'t_tns',n:'Tanda Nama 
 const DOKUMEN=[{k:'d_mykid',n:'Salinan MyKid Murid'},{k:'d_sijil',n:'Salinan Sijil Lahir'},{k:'d_gaji',n:'Salinan Slip Gaji'},{k:'d_kp',n:'Salinan KP Ibu Bapa'},{k:'d_tadika',n:'Salinan Sijil Tadika'},{k:'d_imun',n:'Salinan Imunisasi Murid'}];
 // PPKI ada senarai bayaran sendiri (Lampiran 1 PPKI). Lima slot lajur yang sama dalam Sheet.
 const TRANSISI_PPKI=[{k:'t_modul',n:'Buku Transisi + Bahan Minggu Transisi',rm:20},{k:'t_tns',n:'Tanda Nama Sementara',rm:5},{k:'t_sulam',n:'Tanda Nama Sulam (1 set – 4 keping)',rm:6},{k:'t_fail',n:'Fail Peribadi Murid',rm:4},{k:'t_kad',n:'Buku Informasi',rm:10}];
+// PPKI: dokumen tambahan (foto passport 2 keping)
+const DOKUMEN_PPKI=DOKUMEN.concat([{k:'d_foto',n:'Foto passport (2 keping)'}]);
 const PIBG_RM=100, RM_T=TRANSISI.reduce((s,i)=>s+i.rm,0), RM_TP=TRANSISI_PPKI.reduce((s,i)=>s+i.rm,0);
 const isPPKI=r=>/PPKI/i.test(String(r&&r.kelas||''));
 const itemsT=r=>isPPKI(r)?TRANSISI_PPKI:TRANSISI;
 const jumT=r=>itemsT(r).reduce((s,i)=>s+i.rm,0);
+const itemsD=r=>isPPKI(r)?DOKUMEN_PPKI:DOKUMEN;
 const KELAS_ASAL=['1 CERDIK','1 CERDAS','1 PPKI'];
 const I={
   dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',
@@ -512,8 +515,8 @@ const hm=ts=>{ if(!ts) return ''; const d=new Date(ts); return isNaN(d)?String(t
 const rm=n=>'RM'+n.toLocaleString('ms-MY');
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const bayarT=r=>itemsT(r).reduce((s,i)=>s+(on(r[i.k])?i.rm:0),0);
-const dokN=r=>DOKUMEN.filter(d=>on(r[d.k])).length;
-const done={hadir:r=>on(r.hadir),transisi:r=>bayarT(r)===jumT(r),dokumen:r=>dokN(r)===DOKUMEN.length,pibg:r=>on(r.pibg)};
+const dokN=r=>itemsD(r).filter(d=>on(r[d.k])).length;
+const done={hadir:r=>on(r.hadir),transisi:r=>bayarT(r)===jumT(r),dokumen:r=>dokN(r)===itemsD(r).length,pibg:r=>on(r.pibg)};
 const part={hadir:()=>false,transisi:r=>bayarT(r)>0,dokumen:r=>dokN(r)>0,pibg:()=>false};
 const WAJIB=['hadir','transisi','dokumen'];   // PIBG tidak wajib
 const semuaSelesai=r=>WAJIB.every(s=>done[s](r));
@@ -568,14 +571,14 @@ const queue={};
 function tulis(id,ch){
   S.writes++;
   queue[id]=(queue[id]||Promise.resolve()).then(()=>API.post({action:'update',id,ch})).catch(e=>{
-    toast('Gagal simpan: '+(e&&e.message||e)+'. Data akan dimuat semula.');
+    toast(/d_foto/.test(e&&e.message)?'Foto passport belum boleh disimpan: Apps Script perlu dikemas kini (Deploy → Manage deployments → New version).':'Gagal simpan: '+(e&&e.message||e)+'. Data akan dimuat semula.');
   }).finally(()=>{ S.writes--; S.seq++; });
 }
 function simpan(id,ch,msg){
   if(!S.db){ toast('Belum bersambung. Cuba sebentar lagi.'); return; }
   const r=S.rows.find(x=>x.id===id); if(!r) return;
   const after=Object.assign({},r,ch), now=new Date().toISOString();
-  const grp=[['hadir',['hadir']],['transisi',TRANSISI.map(i=>i.k)],['dokumen',DOKUMEN.map(i=>i.k)],['pibg',['pibg']]];
+  const grp=[['hadir',['hadir']],['transisi',TRANSISI.map(i=>i.k)],['dokumen',DOKUMEN_PPKI.map(i=>i.k)],['pibg',['pibg']]];
   grp.forEach(([s,ks])=>{ if(ks.some(k=>k in ch)){ const any=ks.some(k=>on(after[k])); ch[K[s].ts]=any?now:''; ch[K[s].by]=any?(S.uid||''):''; } });
   const prev={}; Object.keys(ch).forEach(k=>prev[k]=r[k]===undefined?'':r[k]);
   Object.assign(r,ch); S.flash=id; render();
@@ -636,7 +639,7 @@ function renderDash(){
   // aktiviti terkini
   const ev=[]; R.forEach(r=>STAGES.forEach(s=>{ const t=r[K[s].ts]; if(t) ev.push({t:new Date(t),r,s}); }));
   ev.sort((a,b)=>b.t-a.t);
-  const evTxt=(r,s)=> s==='hadir'?`Hadir bersama ${esc(r.hadirOleh||'-')}`: s==='transisi'?`Bayaran transisi ${rm(bayarT(r))} / ${rm(jumT(r))}`: s==='dokumen'?`Dokumen ${dokN(r)} / ${DOKUMEN.length} diterima`:`Yuran PIBG ${rm(PIBG_RM)} diterima`;
+  const evTxt=(r,s)=> s==='hadir'?`Hadir bersama ${esc(r.hadirOleh||'-')}`: s==='transisi'?`Bayaran transisi ${rm(bayarT(r))} / ${rm(jumT(r))}`: s==='dokumen'?`Dokumen ${dokN(r)} / ${itemsD(r).length} diterima`:`Yuran PIBG ${rm(PIBG_RM)} diterima`;
   const feed=ev.length?ev.slice(0,25).map(e=>`<div class="ev" style="--k:${K[e.s].col}"><span class="t">${hm(e.t)}</span><span class="d"></span><div class="x"><b>${esc(e.r.nama)}</b><span>${evTxt(e.r,e.s)}${who(e.r[K[e.s].by])?' · '+esc(who(e.r[K[e.s].by])):''}</span></div></div>`).join('')
     :`<div class="empty" style="padding:28px 6px"><b>Belum ada aktiviti</b>Setiap tanda di kaunter akan muncul di sini.</div>`;
 
@@ -725,12 +728,12 @@ function kad(r){
     acts=isDone?`<span class="state">${I.check}${rm(PIBG_RM)} · ${hm(r.tsPibg)}</span><button type="button" class="btn quiet" data-act="pibg0" data-id="${esc(r.id)}" ${w?'':'disabled'}>Batal</button>`
       :(hadir?`<button type="button" class="btn" data-act="pibg1" data-id="${esc(r.id)}" ${w?'':'disabled'}>Terima ${rm(PIBG_RM)}</button>`:`<span class="pill warn">Belum hadir</span>`);
   } else {
-    const ring2=v==='transisi'?`<span class="amt">${rm(bayarT(r))}</span><span style="color:var(--muted)"> / ${rm(jumT(r))}</span>`:`<span class="amt">${dokN(r)}</span><span style="color:var(--muted)"> / ${DOKUMEN.length}</span>`;
+    const ring2=v==='transisi'?`<span class="amt">${rm(bayarT(r))}</span><span style="color:var(--muted)"> / ${rm(jumT(r))}</span>`:`<span class="amt">${dokN(r)}</span><span style="color:var(--muted)"> / ${itemsD(r).length}</span>`;
     acts=!hadir?`<span class="pill warn">Belum hadir</span>`:
       `<span>${ring2}</span>`+(isDone?`<span class="state">${I.check}Lengkap</span><button type="button" class="btn quiet" data-act="semua0" data-id="${esc(r.id)}" ${w?'':'disabled'}>Kosongkan</button>`
         :`<button type="button" class="btn" data-act="semua1" data-id="${esc(r.id)}" ${w?'':'disabled'}>Tick semua</button>`);
     extra='';
-    if(hadir) acts+=`</div><div class="chips">${(v==='transisi'?itemsT(r):c.items).map(i=>`<button type="button" class="chip ${on(r[i.k])?'on':''}" data-act="item" data-k="${i.k}" data-id="${esc(r.id)}" ${w?'':'disabled'}><span class="bx">${I.check}</span>${esc(i.n)}${i.rm?` <em>RM${i.rm}</em>`:''}</button>`).join('')}`;
+    if(hadir) acts+=`</div><div class="chips">${(v==='transisi'?itemsT(r):v==='dokumen'?itemsD(r):c.items).map(i=>`<button type="button" class="chip ${on(r[i.k])?'on':''}" data-act="item" data-k="${i.k}" data-id="${esc(r.id)}" ${w?'':'disabled'}><span class="bx">${I.check}</span>${esc(i.n)}${i.rm?` <em>RM${i.rm}</em>`:''}</button>`).join('')}`;
   }
   return `<div class="stu ${isDone?'done':''} ${S.flash===r.id?'flash':''}" style="--k:${c.col}">${av}<div style="min-width:0">${nm}<div class="meta">${meta}</div>${extra}</div><div class="acts">${slipBtn}${acts}</div></div>`;
 }
@@ -755,7 +758,7 @@ $('list').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'); if(o){ bukaDrawer(o.dataset.open); return; }
   const b=e.target.closest('[data-act]'); if(!b||b.disabled) return;
   const id=b.dataset.id,r=S.rows.find(x=>x.id===id),v=S.view,nama=r.nama;
-  const all=val=>{ const ch={}; K[v].items.forEach(i=>ch[i.k]=val); return ch; };
+  const all=val=>{ const ch={}; (v==='transisi'?itemsT(r):v==='dokumen'?itemsD(r):K[v].items).forEach(i=>ch[i.k]=val); return ch; };
   switch(b.dataset.act){
     case 'hadir': daftarHadir(id,b.dataset.w,b); break;
     case 'slip': bukaSlip(id); break;
@@ -811,7 +814,7 @@ function slipHTML(r){
     <div class="sl-nm">${esc(r.nama)}</div>
     <div class="sl-sub">${esc(r.kelas)} · Hadir bersama ${esc(r.hadirOleh||'-')} · ${hm(r.tsHadir)}</div>
     <div class="sl-sec"><div class="sl-sh">KAUNTER 2 · BAYARAN TRANSISI ${st(done.transisi(r),'SELESAI','RM'+(jumT(r)-bayarT(r))+' BELUM')}</div>${itemsT(r).map(li).join('')}</div>
-    <div class="sl-sec"><div class="sl-sh">KAUNTER 3 · SERAHAN DOKUMEN ${st(done.dokumen(r),'LENGKAP',dokN(r)+'/'+DOKUMEN.length)}</div>${DOKUMEN.map(li).join('')}</div>
+    <div class="sl-sec"><div class="sl-sh">KAUNTER 3 · SERAHAN DOKUMEN ${st(done.dokumen(r),'LENGKAP',dokN(r)+'/'+itemsD(r).length)}</div>${itemsD(r).map(li).join('')}</div>
     <div class="sl-tot"><div><span>Bayaran transisi</span><span>RM${total}</span></div><div><span>Sudah dibayar</span><span>RM${paid}</span></div><div class="g"><span>Baki</span><span>RM${baki}</span></div></div>
     <div class="sl-sec"><div class="sl-sh">KAUNTER 4 · YURAN PIBG ${on(r.pibg)?st(true,'DIBAYAR RM'+PIBG_RM,''):''}</div>${li({k:'pibg',n:'Yuran PIBG',rm:PIBG_RM})}</div>
     <div class="sl-foot">${semuaSelesai(r)?'Pendaftaran LENGKAP. Terima kasih.':'Sila tunjukkan slip ini di setiap kaunter.<br>Sebut No. Giliran kepada guru bertugas.'}<br>Dikemas kini ${new Date().toLocaleString('ms-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}</div>
@@ -852,7 +855,7 @@ async function simpanSlip(r){
     const sec=(h,st,ok,items)=>{ dash(y+=16); text(h,F(700,12),'#1a1a1a','l',y+=22); text(st,F(700,11),ok?'#0b7a52':'#b5541a','r',y);
       items.forEach(i=>{ y+=20; ops.push({t:'b',y,on:on(r[i.k])}); text(i.n,F(400,12.5),'#1a1a1a','l2',y); if(i.rm) text('RM'+i.rm,F(500,12,'m'),'#1a1a1a','r',y); }); };
     sec('KAUNTER 2 · BAYARAN TRANSISI',done.transisi(r)?'SELESAI':`RM${jumT(r)-bayarT(r)} BELUM`,done.transisi(r),itemsT(r));
-    sec('KAUNTER 3 · SERAHAN DOKUMEN',done.dokumen(r)?'LENGKAP':`${dokN(r)}/${DOKUMEN.length}`,done.dokumen(r),DOKUMEN);
+    sec('KAUNTER 3 · SERAHAN DOKUMEN',done.dokumen(r)?'LENGKAP':`${dokN(r)}/${itemsD(r).length}`,done.dokumen(r),itemsD(r));
     const {paid,total,baki}=slipData(r);
     ops.push({t:'l',y:y+=18});
     [['Bayaran transisi','RM'+total,400],['Sudah dibayar','RM'+paid,400],['Baki','RM'+baki,800]].forEach(([a,b,w])=>{ y+=21; text(a,F(w,w>500?15:13),'#1a1a1a','l',y); text(b,F(w,w>500?15:13),'#1a1a1a','r',y); });
@@ -898,9 +901,9 @@ function a4HTML(r,kosong){   // kosong = slip dicetak awal, semua status dibiark
     <h4>KAUNTER 4 · YURAN PIBG</h4>
     <table><thead><tr><th class="n">BIL</th><th>PERKARA</th><th class="r">HARGA</th><th class="c">BAYAR</th></tr></thead><tbody><tr><td class="n">1</td><td>Yuran PIBG</td><td class="r">RM${PIBG_RM.toFixed(2)}</td><td class="c">${cb(on(r.pibg))}</td></tr></tbody></table>
     </div><div>
-    <h4>KAUNTER 3 · DOKUMEN <small>${kosong?'':dokN(r)+'/'+DOKUMEN.length+' diterima'}</small></h4>
+    <h4>KAUNTER 3 · DOKUMEN <small>${kosong?'':dokN(r)+'/'+itemsD(r).length+' diterima'}</small></h4>
     <table><thead><tr><th class="n">BIL</th><th>DOKUMEN (SALINAN)</th><th class="c">TERIMA</th></tr></thead><tbody>
-      ${DOKUMEN.map((i,n)=>`<tr><td class="n">${n+1}</td><td>${esc(i.n.replace('Salinan ',''))}</td><td class="c">${cb(on(r[i.k]))}</td></tr>`).join('')}</tbody></table>
+      ${itemsD(r).map((i,n)=>`<tr><td class="n">${n+1}</td><td>${esc(i.n.replace('Salinan ',''))}</td><td class="c">${cb(on(r[i.k]))}</td></tr>`).join('')}</tbody></table>
     </div></div>
     <div class="a4sum"><div><span>BAYARAN TRANSISI</span><b>RM${total}</b></div><div><span>SUDAH DIBAYAR</span><b>${kosong?'RM':'RM'+paid}</b></div><div><span>BAKI</span><b>${kosong?'RM':'RM'+baki}</b></div><div><span>STATUS</span><b>${kosong?'&nbsp;':semuaSelesai(r)?'LENGKAP':'BELUM LENGKAP'}</b></div></div>
     <div class="a4sig"><div>Kaunter 2 · Tandatangan / cop</div><div>Kaunter 3 · Tandatangan / cop</div><div>Kaunter 4 · Tandatangan / cop</div></div>
@@ -1026,7 +1029,7 @@ function isiDrawer(id){
       <div><div class="eyebrow" style="margin-bottom:12px">Perjalanan pendaftaran</div><div class="tl">
         ${stage('hadir',1,'Kehadiran',on(r.hadir)?`Hadir ${hm(r.tsHadir)} bersama ${esc(r.hadirOleh)}${by('hadir')}`:'Belum hadir')}
         ${stage('transisi',2,'Bayaran transisi',`${rm(bayarT(r))} daripada ${rm(jumT(r))}${r.tsTransisi?' · '+hm(r.tsTransisi):''}${by('transisi')}`,li(itemsT(r)))}
-        ${stage('dokumen',3,'Serahan dokumen',`${dokN(r)} daripada ${DOKUMEN.length} salinan${r.tsDokumen?' · '+hm(r.tsDokumen):''}${by('dokumen')}`,li(DOKUMEN))}
+        ${stage('dokumen',3,'Serahan dokumen',`${dokN(r)} daripada ${itemsD(r).length} salinan${r.tsDokumen?' · '+hm(r.tsDokumen):''}${by('dokumen')}`,li(itemsD(r)))}
         ${stage('pibg',4,'Yuran PIBG',on(r.pibg)?`${rm(PIBG_RM)} diterima ${hm(r.tsPibg)}${by('pibg')}`:'Belum bayar')}
       </div></div>
     </div>`;
@@ -1071,9 +1074,9 @@ $('modal').addEventListener('submit',async e=>{
 
 /* ---------- Muat turun ---------- */
 async function muatTurun(){
-  const head=['NO. GILIRAN','ID','NAMA','KELAS','TAMBAHAN','IBU','BAPA','PENJAGA','TELEFON','HADIR','HADIR BERSAMA','MASA HADIR',...TRANSISI.map((i,n)=>`ITEM ${n+1}: ${i.n}${TRANSISI_PPKI[n].n!==i.n?' / PPKI: '+TRANSISI_PPKI[n].n:''}`),'JUMLAH TRANSISI (RM)','MASA TRANSISI',...DOKUMEN.map(i=>i.n),'MASA DOKUMEN',`PIBG (RM${PIBG_RM})`,'MASA PIBG','JUMLAH BAYAR (RM)'];
+  const head=['NO. GILIRAN','ID','NAMA','KELAS','TAMBAHAN','IBU','BAPA','PENJAGA','TELEFON','HADIR','HADIR BERSAMA','MASA HADIR',...TRANSISI.map((i,n)=>`ITEM ${n+1}: ${i.n}${TRANSISI_PPKI[n].n!==i.n?' / PPKI: '+TRANSISI_PPKI[n].n:''}`),'JUMLAH TRANSISI (RM)','MASA TRANSISI',...DOKUMEN_PPKI.map(i=>i.n),'MASA DOKUMEN',`PIBG (RM${PIBG_RM})`,'MASA PIBG','JUMLAH BAYAR (RM)'];
   const c=v=>{ v=v===true?'YA':(v===false||v==null)?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  const rows=S.rows.slice().sort((a,b)=>(+a.giliran||1e9)-(+b.giliran||1e9)).map(r=>[r.giliran?pad3(r.giliran):'',r.id,r.nama,r.kelas,r.tambahan,r.ibu,r.bapa,r.penjaga,r.telefon,r.hadir,r.hadirOleh,hm(r.tsHadir),...TRANSISI.map(i=>r[i.k]),bayarT(r),hm(r.tsTransisi),...DOKUMEN.map(i=>r[i.k]),hm(r.tsDokumen),r.pibg,hm(r.tsPibg),bayarT(r)+(on(r.pibg)?PIBG_RM:0)].map(c).join(','));
+  const rows=S.rows.slice().sort((a,b)=>(+a.giliran||1e9)-(+b.giliran||1e9)).map(r=>[r.giliran?pad3(r.giliran):'',r.id,r.nama,r.kelas,r.tambahan,r.ibu,r.bapa,r.penjaga,r.telefon,r.hadir,r.hadirOleh,hm(r.tsHadir),...TRANSISI.map(i=>r[i.k]),bayarT(r),hm(r.tsTransisi),...DOKUMEN_PPKI.map(i=>r[i.k]),hm(r.tsDokumen),r.pibg,hm(r.tsPibg),bayarT(r)+(on(r.pibg)?PIBG_RM:0)].map(c).join(','));
   try{ await S.downloads.save({filename:'rekod-pendaftaran-tahun1-2027.csv',data:new Blob(['﻿'+[head.map(c).join(',')].concat(rows).join('\n')],{type:'text/csv'})}); toast('Rekod dimuat turun'); }
   catch(e){ toast('Muat turun dibatalkan'); }
 }

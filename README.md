@@ -29,6 +29,7 @@ Sebelum hari pendaftaran, jalankan fungsi `resetStatus` untuk mengosongkan semua
 - Kelas biasa: RM40 (Modul Transisi, Tanda Nama Sementara, Tanda Nama Sulam, Fail Peribadi, Kad ID PSS)
 - PPKI: RM45 (Buku Transisi + Bahan Minggu Transisi, Tanda Nama Sementara, Tanda Nama Sulam, Fail Peribadi Murid, Buku Informasi)
 - Yuran PIBG RM100 dicatat berasingan.
+- Dokumen PPKI: 6 salinan biasa + foto passport (2 keping).
 
 ## Cetakan
 
