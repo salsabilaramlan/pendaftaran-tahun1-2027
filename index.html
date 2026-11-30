@@ -811,7 +811,7 @@ async function ambilGiliran(){
 async function daftarHadir(id,oleh,btn){
   const r=S.rows.find(x=>x.id===id); if(!r||!S.db) return;
   const n=+r.giliran||0;
-  simpan(id,{hadir:true,hadirOleh:oleh},n?`Serahkan slip No. ${pad3(n)} · ${r.nama}`:`${r.nama} hadir`);
+  simpan(id,{hadir:true,hadirOleh:oleh},n?`No. ${pad3(n)} · ${r.nama} hadir`:`${r.nama} hadir`);
 }
 
 /* ---------- Slip ---------- */
@@ -897,7 +897,7 @@ async function simpanSlip(r){
 $('slipm').addEventListener('click',e=>e.stopPropagation());
 
 /* ---------- Slip A4 ---------- */
-try{ S.autoPrint=localStorage.getItem('autoPrint')!=='0'; }catch(e){ S.autoPrint=true; }
+try{ S.autoPrint=localStorage.getItem('autoPrint')==='1'; }catch(e){ S.autoPrint=false; }   // tiada cetakan pada hari pendaftaran; boleh dihidupkan semula di slip
 function a4HTML(r,kosong){   // kosong = slip dicetak awal, semua status dibiarkan kosong untuk diisi di kaunter
   const cb=v=>`<span class="cb">${v&&!kosong?'✓':''}</span>`;
   const {paid,total,baki}=slipData(r);
@@ -1102,7 +1102,7 @@ $('modal').addEventListener('submit',async e=>{
   $('fSimpan').disabled=true;
   try{
     const res=await API.post({action:'tambah',data:d});
-    tutupModal(); toast(`No. ${pad3(res.giliran)} · ${nama} didaftarkan`);
+    tutupModal(); toast(`No. Giliran ${pad3(res.giliran)} · ${nama} didaftarkan. Beritahu ibu bapa nombor ini.`);
     await tarik(true);
     if(S.rows.some(r=>r.id===res.id)){ bukaSlip(res.id); if(S.autoPrint) setTimeout(()=>cetakA4(res.id),200); }
   }
