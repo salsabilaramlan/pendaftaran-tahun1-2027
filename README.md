@@ -1,0 +1,31 @@
+# Pendaftaran Murid Tahun 1 · Sesi 2027
+
+Sistem kaunter pendaftaran Hari Transisi (Kehadiran, Bayaran Transisi, Serahan Dokumen, Bayaran PIBG) dengan dashboard live.
+
+- **Laman web:** GitHub Pages (fail `index.html` dalam repo ini)
+- **Data:** Google Sheet milik sekolah, melalui Google Apps Script (Web App)
+- Semua kaunter berkongsi Sheet yang sama. Perubahan dari satu kaunter muncul di kaunter lain dalam masa ~3 saat.
+
+> Repo ini **tidak** mengandungi sebarang data murid. Senarai murid hanya ada dalam Google Sheet dan Apps Script sekolah.
+
+## Cara guna
+
+1. Buka laman GitHub Pages.
+2. Masukkan **URL sistem** (Apps Script `/exec`), **PIN kaunter** dan **nama guru**. Peranti akan mengingatnya.
+3. Pilih kaunter di menu: Kehadiran, Transisi, Dokumen atau PIBG.
+
+## Persediaan Google Sheet (sekali sahaja)
+
+1. Cipta Google Sheet baharu.
+2. **Extensions → Apps Script**, tampal isi `Code.gs` (diberi berasingan, tidak disimpan di GitHub), kemudian **Save**.
+3. Pilih fungsi `sediakan` dan klik **Run** (beri kebenaran). Tab **MURID** (71 murid) dan **TETAPAN** (PIN) akan dicipta.
+4. Tukar PIN di tab **TETAPAN**, sel **B1**.
+5. **Deploy → New deployment → Web app**: *Execute as: Me*, *Who has access: Anyone*. Salin URL `/exec`.
+
+Sebelum hari pendaftaran, jalankan fungsi `resetStatus` untuk mengosongkan semua tanda cubaan. Nombor giliran kekal.
+
+## Cetakan
+
+- **Cetak semua slip** (Pusat Kawalan): 1 slip A4 bagi setiap murid, ikut No. Giliran.
+- **Senarai nama (pintu)**: 1 muka A4 bagi setiap kelas.
+- Untuk cetak terus tanpa dialog di komputer kaunter, buka Chrome dengan pilihan `--kiosk-printing`.
