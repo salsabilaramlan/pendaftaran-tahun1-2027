@@ -343,6 +343,21 @@ td .nm-btn{font-weight:600}
 .a4p .lt td{font-size:12.5pt;padding:1.55mm 3mm}
 .a4p .lt td.no{width:24mm;text-align:center;font-family:"Plus Jakarta Sans",Arial,sans-serif;font-weight:800;font-size:15pt}
 .a4p .lt th{font-size:9pt}
+/* borang kosong murid tambahan: 2 borang (A5) satu A4 */
+.bfp{padding:0 14mm}
+.bf{height:148mm;box-sizing:border-box;padding:9mm 0 6mm;display:flex;flex-direction:column}
+.bf+.bf{border-top:1pt dashed #000}
+.bf .a4h{padding-bottom:3mm;gap:6mm}
+.bf .a4s{font-size:13pt} .bf .a4t{font-size:10pt}
+.bf .a4no{min-width:34mm;padding:1.5mm 4mm}
+.bf .a4no b{font-size:24pt;height:11mm}
+.bf table{margin-top:3.5mm}
+.bf td,.bf th,.bf tr:last-child td{height:10.6mm;padding:1mm 2.2mm}
+.bf .hb{white-space:nowrap;font-size:9pt}
+.bf th{width:34mm;background:#f2f2f2;font-size:8pt}
+.bf .bfo{margin-top:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm;font-size:8pt}
+.bf .bfo div{border-top:.8pt solid #000;padding-top:1.2mm;text-align:center;margin-top:11mm}
+.bf .bfn{font-size:8pt;margin-top:2mm}
 .bpick{display:flex;flex-wrap:wrap;gap:8px;padding:6px 22px 4px}
 .bprog{padding:8px 22px 0;font-size:13px;color:var(--muted);min-height:22px}
 .bprog .bar2{height:8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
@@ -949,13 +964,16 @@ function isiBatch(){
     <div class="bpick">${[''].concat(kelas).map(k=>`<button type="button" class="kchip ${k===S.bKelas?'on':''}" data-bk="${esc(k)}">${k?esc(k):'Semua kelas'} <span class="c">${S.rows.filter(r=>r.giliran&&(!k||r.kelas===k)).length}</span></button>`).join('')}</div>
     <div class="bprog" id="bprog">${L.length} slip · ${julat} · ${L.length} muka surat A4${S.dprint?'':'. Akan disimpan sebagai satu fail PDF untuk dicetak.'}</div>
     <div class="mfoot"><button type="button" class="btn ghost" id="bBatal">Batal</button>
+      <button type="button" class="btn ghost" id="bBorang" ${S.dprint||S.downloads?'':'disabled'} title="2 borang kosong satu A4, untuk murid yang tiada dalam senarai">${I.dl}Borang murid tambahan</button>
       <button type="button" class="btn ghost" id="bSenarai" ${L.length&&(S.dprint||S.downloads)?'':'disabled'} title="Senarai No. Giliran dan nama untuk ditampal di pintu">${I.dl}Senarai nama (pintu)</button>
       <button type="button" class="btn" id="bCetak" ${L.length&&(S.dprint||S.downloads)?'':'disabled'}>${I.dl}${S.dprint?'Cetak':'Simpan PDF'} ${L.length} slip</button></div>`;
   $('batchm').querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{ if(mencetak) return; S.bKelas=b.dataset.bk; isiBatch(); });
   $('bBatal').onclick=tutupBatch;
   $('bCetak').onclick=cetakSemua;
   $('bSenarai').onclick=cetakSenarai;
+  $('bBorang').onclick=cetakBorang;
 }
+function isiBatchButang(){ const L=senaraiCetak(), ok=S.dprint||S.downloads; [['bCetak',L.length&&ok],['bSenarai',L.length&&ok],['bBorang',ok],['bBatal',true]].forEach(([i,v])=>{ const b=$(i); if(b) b.disabled=!v; }); }
 /* Senarai nama untuk pintu: satu A4 bagi setiap kelas (maksimum 30 nama satu muka) */
 function senaraiHTML(L){
   const kelas=[...new Set(L.map(r=>r.kelas))].sort(), pages=[];
@@ -969,19 +987,39 @@ function senaraiHTML(L){
         <div class="a4f"><span>${g.length} murid${g.length>30?` · muka ${Math.floor(i/30)+1}`:''}</span><span>Hari Transisi Tahun 1 · Sesi 2027</span></div></div>`); } });
   return pages.join('');
 }
+function borangHTML(){
+  const cb='<span class="cb"></span>';
+  const satu=`<div class="bf">
+    <div class="a4h"><div><div class="a4s">SK SATU SULTAN ALAM SHAH</div><div class="a4t">BORANG MURID TAMBAHAN · TAHUN 1 SESI 2027</div><div class="a4d">Untuk murid yang tiada dalam senarai nama. Isi dengan HURUF BESAR dan serahkan di Kaunter 1.</div></div>
+      <div class="a4no"><span>NO. GILIRAN</span><b></b></div></div>
+    <table>
+      <tr><th>Nama murid</th><td colspan="3"></td></tr>
+      <tr><th>No. MyKid</th><td></td><th style="width:24mm">Kelas</th><td style="width:52mm"></td></tr>
+      <tr><th>Nama ibu</th><td colspan="3"></td></tr>
+      <tr><th>Nama bapa</th><td colspan="3"></td></tr>
+      <tr><th>Nama penjaga</th><td colspan="3"></td></tr>
+      <tr><th>No. telefon</th><td></td><th style="width:24mm">Hadir bersama</th><td class="hb" style="width:52mm">${cb} Ibu &nbsp; ${cb} Bapa &nbsp; ${cb} Penjaga</td></tr>
+    </table>
+    <div class="bfn">Ruang No. Giliran dan Kelas diisi oleh guru bertugas.</div>
+    <div class="bfo"><div>Tandatangan ibu / bapa / penjaga</div><div>Tarikh</div><div>Guru Kaunter 1 · didaftar dalam sistem</div></div>
+  </div>`;
+  return `<div class="a4p bfp">${satu}${satu}</div>`;
+}
+function cetakBorang(){ cetakSemua('borang'); }
 function cetakSenarai(){ cetakSemua('senarai'); }
 async function cetakSemua(jenis){
-  const senarai=jenis==='senarai';
-  const L=senaraiCetak(); if(!L.length||mencetak) return;
-  mencetak=true; ['bCetak','bBatal','bSenarai'].forEach(i=>$(i).disabled=true);
+  const senarai=jenis==='senarai', borang=jenis==='borang';
+  const L=senaraiCetak(); if((!L.length&&!borang)||mencetak) return;
+  const BTN=['bCetak','bBatal','bSenarai','bBorang'];
+  mencetak=true; BTN.forEach(i=>{ const b=$(i); if(b) b.disabled=true; });
   const prog=(t,p)=>{ $('bprog').innerHTML=`${t}${p!=null?`<div class="bar2"><i style="width:${p}%"></i></div>`:''}`; };
   try{
-    $('printArea').innerHTML=senarai?senaraiHTML(L):L.map(r=>a4HTML(r,true)).join('');
+    $('printArea').innerHTML=borang?borangHTML():senarai?senaraiHTML(L):L.map(r=>a4HTML(r,true)).join('');
     try{ await document.fonts.ready; }catch(e){}
     if(S.dprint){
       prog('Membuka dialog cetak…');
       const ok=await S.desktop.window.print();
-      prog(ok?(senarai?'Senarai nama dihantar ke printer.':`${L.length} slip dihantar ke printer.`):'Cetakan dibatalkan.');
+      prog(ok?(borang?'Borang kosong dihantar ke printer. Tetapkan bilangan salinan dalam dialog cetak.':senarai?'Senarai nama dihantar ke printer.':`${L.length} slip dihantar ke printer.`):'Cetakan dibatalkan.');
       return;
     }
     prog('Memuatkan alat PDF…',0);
@@ -997,10 +1035,10 @@ async function cetakSemua(jenis){
     }
     prog('Menyimpan PDF…',100);
     const tag=S.bKelas?S.bKelas.replace(/\s+/g,'-').toLowerCase():'semua';
-    await S.downloads.save({filename:senarai?`senarai-nama-pintu-${tag}.pdf`:`slip-pendaftaran-${tag}-${L.length}.pdf`,data:pdf.output('blob')});
+    await S.downloads.save({filename:borang?'borang-murid-tambahan.pdf':senarai?`senarai-nama-pintu-${tag}.pdf`:`slip-pendaftaran-${tag}-${L.length}.pdf`,data:pdf.output('blob')});
     prog(`PDF ${pages.length} muka surat disimpan. Buka fail itu dan tekan Cetak.`);
   }catch(e){ prog('Gagal: '+(e&&e.message||e)+'. Cuba lagi.'); }
-  finally{ mencetak=false; ['bCetak','bBatal','bSenarai'].forEach(i=>{ const b=$(i); if(b) b.disabled=false; }); }
+  finally{ mencetak=false; isiBatchButang(); }
 }
 $('batchm').addEventListener('click',e=>e.stopPropagation());
 

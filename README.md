@@ -35,4 +35,5 @@ Sebelum hari pendaftaran, jalankan fungsi `resetStatus` untuk mengosongkan semua
 
 - **Cetak semua slip** (Pusat Kawalan): 1 slip A4 bagi setiap murid, ikut No. Giliran.
 - **Senarai nama (pintu)**: 1 muka A4 bagi setiap kelas.
+- **Borang murid tambahan**: borang kosong, 2 borang satu A4 (potong di garisan putus-putus). Ibu bapa isi, guru Kaunter 1 masukkan dalam sistem dan tulis No. Giliran.
 - Untuk cetak terus tanpa dialog di komputer kaunter, buka Chrome dengan pilihan `--kiosk-printing`.
