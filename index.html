@@ -1123,7 +1123,11 @@ async function tarik(paksa){
     banner('');
     status('ok','Live · '+new Date().toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}));
   }catch(e){
-    if(/PIN salah/.test(e.message)){ logKeluar('PIN diperlukan. Masukkan PIN guru bertugas, atau pilih Lihat dashboard sahaja.'); return; }
+    if(/PIN salah/.test(e.message)){
+      logKeluar(SESI.mod==='lihat'
+        ?'Mod "Lihat dashboard sahaja" belum aktif kerana Apps Script masih versi lama. Urus setia perlu: Deploy → Manage deployments → Edit → New version → Deploy. Guru bertugas masih boleh masuk dengan PIN.'
+        :'PIN telah ditukar. Sila masuk semula dengan PIN baharu.');
+      return; }
     gagal++; status('off','Sambungan terputus');
     if(gagal>=2) banner('Tidak dapat menghubungi Google Sheet ('+e.message+'). Tanda yang dibuat akan dicuba semula; semak internet.');
   }
@@ -1166,10 +1170,12 @@ $('lform').addEventListener('submit',async e=>{
   $('lMasuk').disabled=true; $('lErr').textContent='Menyemak…';
   const lama={...SESI}; Object.assign(SESI,{url,pin,nama,mod:'guru'});
   try{
-    await API.post({action:'semak'});
+    // 'data' dengan PIN berfungsi pada Apps Script lama dan baharu
+    const j=await API.post({action:'data'});
+    if(j.guru===false) throw new Error('PIN salah.');
     store.set('t1_url',url); store.set('t1_pin',pin); store.set('t1_nama',nama); store.set('t1_mod','guru');
     mulaMod();
-  }catch(x){ Object.assign(SESI,lama); $('lErr').textContent=/PIN salah/.test(x.message)?'PIN salah.':x.message; }
+  }catch(x){ Object.assign(SESI,lama); $('lErr').textContent=/PIN salah/.test(x.message)?'PIN salah. Semak PIN di tab TETAPAN, sel B1.':x.message; }
   finally{ $('lMasuk').disabled=false; }
 });
 $('lLihat').onclick=()=>{
