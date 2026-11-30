@@ -344,6 +344,8 @@ td .nm-btn{font-weight:600}
 .a4p .lt td.no{width:24mm;text-align:center;font-family:"Plus Jakarta Sans",Arial,sans-serif;font-weight:800;font-size:15pt}
 .a4p .lt th{font-size:9pt}
 /* borang kosong murid tambahan: 2 borang (A5) satu A4 */
+.a4k .a4i td{height:8mm}
+.a4k .a4i tr+tr td:last-child{width:52mm}
 .bfp{padding:0 14mm}
 .bf{height:148mm;box-sizing:border-box;padding:9mm 0 6mm;display:flex;flex-direction:column}
 .bf+.bf{border-top:1pt dashed #000}
@@ -902,11 +904,12 @@ function a4HTML(r,kosong){   // kosong = slip dicetak awal, semua status dibiark
   const cb=v=>`<span class="cb">${v&&!kosong?'✓':''}</span>`;
   const {paid,total,baki}=slipData(r);
   const tarikh=new Date().toLocaleString('ms-MY',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-  return `<div class="a4p">
+  const kos=kosong&&!r.nama;
+  return `<div class="a4p${kos?' a4k':''}">
     <div class="a4h"><div><div class="a4s">SK SATU SULTAN ALAM SHAH</div><div class="a4t">SLIP PENDAFTARAN MURID TAHUN 1 · SESI 2027</div><div class="a4d">Hari Transisi · Salinan ibu bapa / penjaga</div></div>
-      <div class="a4no"><span>NO. GILIRAN</span><b>${r.giliran?pad3(r.giliran):'—'}</b></div></div>
+      <div class="a4no"><span>NO. GILIRAN</span><b>${r.giliran?pad3(r.giliran):kosong?'&nbsp;':'—'}</b></div></div>
     <table class="a4i"><tr><th>Nama murid</th><td colspan="3">${esc(r.nama)}</td></tr>
-      <tr><th>Kelas</th><td>${esc(r.kelas)}</td><th>ID</th><td>${esc(r.id)}${r.tambahan?' (tambahan)':''}</td></tr>
+      <tr><th>Kelas</th><td>${esc(r.kelas)}</td><th>${kos?'No. MyKid':'ID'}</th><td>${esc(r.id||'')}${r.tambahan?' (tambahan)':''}</td></tr>
       <tr><th>Hadir bersama</th><td>${kosong?`${cb(0)} Ibu &nbsp; ${cb(0)} Bapa &nbsp; ${cb(0)} Penjaga`:esc(r.hadirOleh||'-')}</td><th>Masa hadir</th><td>${kosong?'':hm(r.tsHadir)||'-'}</td></tr></table>
     <div class="a4cols"><div>
     <h4>KAUNTER 2 · BAYARAN TRANSISI <small>${kosong?'':done.transisi(r)?'SELESAI':'Baki RM'+baki}</small></h4>
@@ -964,7 +967,7 @@ function isiBatch(){
     <div class="bpick">${[''].concat(kelas).map(k=>`<button type="button" class="kchip ${k===S.bKelas?'on':''}" data-bk="${esc(k)}">${k?esc(k):'Semua kelas'} <span class="c">${S.rows.filter(r=>r.giliran&&(!k||r.kelas===k)).length}</span></button>`).join('')}</div>
     <div class="bprog" id="bprog">${L.length} slip · ${julat} · ${L.length} muka surat A4${S.dprint?'':'. Akan disimpan sebagai satu fail PDF untuk dicetak.'}</div>
     <div class="mfoot"><button type="button" class="btn ghost" id="bBatal">Batal</button>
-      <button type="button" class="btn ghost" id="bBorang" ${S.dprint||S.downloads?'':'disabled'} title="2 borang kosong satu A4, untuk murid yang tiada dalam senarai">${I.dl}Borang murid tambahan</button>
+      <button type="button" class="btn ghost" id="bBorang" ${S.dprint||S.downloads?'':'disabled'} title="Slip kosong (biasa dan PPKI), sama seperti slip murid, untuk murid yang tiada dalam senarai">${I.dl}Borang murid tambahan</button>
       <button type="button" class="btn ghost" id="bSenarai" ${L.length&&(S.dprint||S.downloads)?'':'disabled'} title="Senarai No. Giliran dan nama untuk ditampal di pintu">${I.dl}Senarai nama (pintu)</button>
       <button type="button" class="btn" id="bCetak" ${L.length&&(S.dprint||S.downloads)?'':'disabled'}>${I.dl}${S.dprint?'Cetak':'Simpan PDF'} ${L.length} slip</button></div>`;
   $('batchm').querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{ if(mencetak) return; S.bKelas=b.dataset.bk; isiBatch(); });
@@ -988,6 +991,9 @@ function senaraiHTML(L){
   return pages.join('');
 }
 function borangHTML(){
+  return a4HTML({nama:'',kelas:'',id:''},true)+a4HTML({nama:'',kelas:'PPKI',id:''},true);
+}
+function borangHTML_lama(){
   const cb='<span class="cb"></span>';
   const satu=`<div class="bf">
     <div class="a4h"><div><div class="a4s">SK SATU SULTAN ALAM SHAH</div><div class="a4t">BORANG MURID TAMBAHAN · TAHUN 1 SESI 2027</div><div class="a4d">Untuk murid yang tiada dalam senarai nama. Isi dengan HURUF BESAR dan serahkan di Kaunter 1.</div></div>
