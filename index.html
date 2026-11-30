@@ -449,9 +449,9 @@ td .nm-btn{font-weight:600}
   <form class="lcard" id="lform" autocomplete="on">
     <div class="crest">T1</div>
     <h1>Pendaftaran Tahun 1 · 2027</h1>
-    <p>SK Satu Sultan Alam Shah. Masukkan PIN kaunter dan nama anda.</p>
+    <p>SK Satu Sultan Alam Shah. Masukkan nama anda supaya setiap tanda direkod atas nama guru bertugas.</p>
     <label id="lUrlL" hidden>URL sistem (Apps Script)<input id="lUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-    <label>PIN kaunter<input id="lPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+    <label id="lPinL" hidden>PIN kaunter<input id="lPin" type="password" inputmode="numeric" autocomplete="off"></label>
     <label>Nama guru bertugas<input id="lNama" autocomplete="name" placeholder="cth: Cikgu Aminah" required></label>
     <div class="lerr" id="lErr"></div>
     <button type="submit" class="btn" id="lMasuk">Masuk</button>
@@ -1091,7 +1091,7 @@ S.dprint=true;
 
 let pollT=null, gagal=0;
 async function tarik(paksa){
-  if(!SESI.url||!SESI.pin) return;
+  if(!SESI.url||!SESI.nama) return;
   if(!paksa&&S.writes>0) return;
   const seq0=S.seq;
   try{
@@ -1104,30 +1104,31 @@ async function tarik(paksa){
     banner('');
     status('ok','Live · '+new Date().toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}));
   }catch(e){
-    if(/PIN salah/.test(e.message)){ logKeluar('PIN salah atau telah ditukar. Sila masuk semula.'); return; }
+    if(/PIN salah/.test(e.message)){ S.perluPin=true; logKeluar('Sistem ini masih memerlukan PIN. Masukkan PIN, atau kosongkan sel B1 di tab TETAPAN.'); return; }
     gagal++; status('off','Sambungan terputus');
     if(gagal>=2) banner('Tidak dapat menghubungi Google Sheet ('+e.message+'). Tanda yang dibuat akan dicuba semula; semak internet.');
   }
 }
 function mulaPoll(){ clearInterval(pollT); tarik(true); pollT=setInterval(()=>{ if(!document.hidden) tarik(); },POLL_MS); }
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SESI.pin) tarik(); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SESI.nama) tarik(); });
 
 function tunjukLogin(msg){
   $('login').hidden=false;
   $('lUrlL').hidden=!!API_URL_TETAP;
+  $('lPinL').hidden=!S.perluPin;
   $('lUrl').value=SESI.url||''; $('lPin').value=''; $('lNama').value=SESI.nama||'';
   $('lErr').textContent=msg||'';
-  setTimeout(()=>($('lUrlL').hidden||SESI.url?$('lPin'):$('lUrl')).focus(),50);
+  setTimeout(()=>(!$('lUrlL').hidden&&!SESI.url?$('lUrl'):!$('lPinL').hidden?$('lPin'):$('lNama')).focus(),50);
 }
 function logKeluar(msg){
   clearInterval(pollT); SESI.pin=''; store.set('t1_pin','');
+  if(!msg){ SESI.nama=''; store.set('t1_nama',''); }
   S.rows=[]; S.loaded=false; render(); tunjukLogin(msg);
 }
 $('lform').addEventListener('submit',async e=>{
   e.preventDefault();
   const url=API_URL_TETAP||$('lUrl').value.trim(), pin=$('lPin').value.trim(), nama=$('lNama').value.trim().replace(/\s+/g,' ');
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return void($('lErr').textContent='Masukkan URL Apps Script yang bermula dengan https://script.google.com/…');
-  if(!pin) return void($('lErr').textContent='Masukkan PIN kaunter.');
   if(!nama) return void($('lErr').textContent='Masukkan nama anda.');
   $('lMasuk').disabled=true; $('lErr').textContent='Menyemak…';
   const lama={...SESI}; Object.assign(SESI,{url,pin,nama});
@@ -1135,13 +1136,15 @@ $('lform').addEventListener('submit',async e=>{
     await API.post({action:'data'});
     store.set('t1_url',url); store.set('t1_pin',pin); store.set('t1_nama',nama);
     S.uid=nama; $('meName').textContent=nama; $('login').hidden=true; mulaPoll();
-  }catch(x){ Object.assign(SESI,lama); $('lErr').textContent=x.message; }
+  }catch(x){ Object.assign(SESI,lama);
+    if(/PIN salah/.test(x.message)){ S.perluPin=true; $('lPinL').hidden=false; $('lErr').textContent=pin?'PIN salah.':'Sistem ini masih memerlukan PIN. Masukkan PIN, atau kosongkan sel B1 di tab TETAPAN.'; }
+    else $('lErr').textContent=x.message; }
   finally{ $('lMasuk').disabled=false; }
 });
 $('btnKeluar').onclick=()=>logKeluar('');
 
 route();
-if(SESI.url&&SESI.pin&&SESI.nama){ S.uid=SESI.nama; $('meName').textContent=SESI.nama; status('','Menyambung…'); mulaPoll(); }
+if(SESI.url&&SESI.nama){ S.uid=SESI.nama; $('meName').textContent=SESI.nama; status('','Menyambung…'); mulaPoll(); }
 else tunjukLogin();
 </script>
 </body>

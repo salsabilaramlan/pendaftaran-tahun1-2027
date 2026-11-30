@@ -11,15 +11,15 @@ Sistem kaunter pendaftaran Hari Transisi (Kehadiran, Bayaran Transisi, Serahan D
 ## Cara guna
 
 1. Buka laman GitHub Pages.
-2. Masukkan **URL sistem** (Apps Script `/exec`), **PIN kaunter** dan **nama guru**. Peranti akan mengingatnya.
+2. Masukkan **nama guru**. Peranti akan mengingatnya.
 3. Pilih kaunter di menu: Kehadiran, Transisi, Dokumen atau PIBG.
 
 ## Persediaan Google Sheet (sekali sahaja)
 
 1. Cipta Google Sheet baharu.
 2. **Extensions → Apps Script**, tampal isi `Code.gs` (diberi berasingan, tidak disimpan di GitHub), kemudian **Save**.
-3. Pilih fungsi `sediakan` dan klik **Run** (beri kebenaran). Tab **MURID** (71 murid) dan **TETAPAN** (PIN) akan dicipta.
-4. Tukar PIN di tab **TETAPAN**, sel **B1**.
+3. Pilih fungsi `sediakan` dan klik **Run** (beri kebenaran). Tab **MURID** (71 murid) dan **TETAPAN** akan dicipta.
+4. Sel **B1** di tab **TETAPAN** dibiarkan kosong (tiada PIN). Isi jika mahu guna PIN.
 5. **Deploy → New deployment → Web app**: *Execute as: Me*, *Who has access: Anyone*. Salin URL `/exec`.
 
 Sebelum hari pendaftaran, jalankan fungsi `resetStatus` untuk mengosongkan semua tanda cubaan. Nombor giliran kekal.
