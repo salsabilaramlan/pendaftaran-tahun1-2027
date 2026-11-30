@@ -1063,7 +1063,7 @@ async function muatTurun(){
 
 /* ================= Sambungan Google Sheet (Apps Script) ================= */
 // URL Web App Apps Script (berakhir dengan /exec). Biarkan kosong untuk ditanya semasa log masuk.
-const API_URL_TETAP = '';
+const API_URL_TETAP = 'https://script.google.com/macros/s/AKfycbwK2oybUZB_4H4acvrzcHfemLgGZtQtvhQrFcthqwUXglYFvKjuzKPvNOitJDp889sweg/exec';
 const POLL_MS = 3000;
 const store={ get(k){ try{return localStorage.getItem(k)||''}catch(e){return ''} }, set(k,v){ try{ v?localStorage.setItem(k,v):localStorage.removeItem(k) }catch(e){} } };
 const SESI={ url:API_URL_TETAP||store.get('t1_url'), pin:store.get('t1_pin'), nama:store.get('t1_nama') };
