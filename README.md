@@ -11,18 +11,24 @@ Sistem kaunter pendaftaran Hari Transisi (Kehadiran, Bayaran Transisi, Serahan D
 ## Cara guna
 
 1. Buka laman GitHub Pages.
-2. Masukkan **nama guru**. Peranti akan mengingatnya.
-3. Pilih kaunter di menu: Kehadiran, Transisi, Dokumen atau PIBG.
+2. **Guru bertugas:** masukkan nama dan PIN, kemudian pilih kaunter (Kehadiran, Transisi, Dokumen, PIBG).
+3. **Tanpa PIN:** tekan *Lihat dashboard sahaja* — paparan live, tidak boleh menanda, nama ibu bapa disembunyikan.
 
 ## Persediaan Google Sheet (sekali sahaja)
 
 1. Cipta Google Sheet baharu.
 2. **Extensions → Apps Script**, tampal isi `Code.gs` (diberi berasingan, tidak disimpan di GitHub), kemudian **Save**.
 3. Pilih fungsi `sediakan` dan klik **Run** (beri kebenaran). Tab **MURID** (71 murid) dan **TETAPAN** akan dicipta.
-4. Sel **B1** di tab **TETAPAN** dibiarkan kosong (tiada PIN). Isi jika mahu guna PIN.
+4. Tetapkan PIN guru bertugas di tab **TETAPAN**, sel **B1**.
 5. **Deploy → New deployment → Web app**: *Execute as: Me*, *Who has access: Anyone*. Salin URL `/exec`.
 
 Sebelum hari pendaftaran, jalankan fungsi `resetStatus` untuk mengosongkan semua tanda cubaan. Nombor giliran kekal.
+
+## Bayaran transisi
+
+- Kelas biasa: RM40 (Modul Transisi, Tanda Nama Sementara, Tanda Nama Sulam, Fail Peribadi, Kad ID PSS)
+- PPKI: RM45 (Buku Transisi + Bahan Minggu Transisi, Tanda Nama Sementara, Tanda Nama Sulam, Fail Peribadi Murid, Buku Informasi)
+- Yuran PIBG RM100 dicatat berasingan.
 
 ## Cetakan
 
